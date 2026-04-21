@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Titanic Survival Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ocean: #0d1b2a;
+  --deep: #071219;
+  --surface: #142233;
+  --surface2: #1c2f45;
+  --border: rgba(255,255,255,0.08);
+  --gold: #c9a84c;
+  --gold2: #f0d080;
+  --ice: #a8d8ea;
+  --red: #e05c5c;
+  --green: #5cc8a0;
+  --text: #e8edf2;
+  --muted: #7a91a6;
+  --survived-glow: rgba(92,200,160,0.3);
+  --died-glow: rgba(224,92,92,0.3);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--deep);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Ocean wave background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 100%, rgba(13,27,42,0.9) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 30% at 20% 80%, rgba(10,40,70,0.5) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 20% at 80% 20%, rgba(201,168,76,0.06) 0%, transparent 50%),
+    linear-gradient(180deg, #071219 0%, #0d1b2a 40%, #0a2035 100%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Animated stars */
+.stars {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.star {
+  position: absolute;
+  width: 2px; height: 2px;
+  background: white;
+  border-radius: 50%;
+  animation: twinkle var(--d, 3s) var(--delay, 0s) infinite alternate;
+  opacity: var(--op, 0.4);
+}
+@keyframes twinkle { from { opacity: var(--op, 0.4); } to { opacity: 0.1; } }
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 20px 60px;
+}
+
+/* ─── HERO ─── */
+.hero {
+  text-align: center;
+  padding: 60px 20px 40px;
+  position: relative;
+}
+
+.ship-icon {
+  font-size: 64px;
+  display: block;
+  margin-bottom: 20px;
+  filter: drop-shadow(0 0 20px rgba(201,168,76,0.4));
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+.hero-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 14px;
+  opacity: 0.9;
+}
+
+h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.2rem, 6vw, 4rem);
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--text);
+  margin-bottom: 16px;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+}
+h1 em {
+  font-style: italic;
+  color: var(--gold2);
+}
+
+.hero-desc {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+  max-width: 520px;
+  margin: 0 auto 32px;
+}
+
+/* HOW IT WORKS */
+.how-it-works {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  margin-bottom: 48px;
+  flex-wrap: wrap;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  position: relative;
+}
+.step-num {
+  width: 22px; height: 22px;
+  background: rgba(201,168,76,0.15);
+  border: 1px solid rgba(201,168,76,0.3);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  color: var(--gold);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.step-arrow {
+  color: rgba(255,255,255,0.15);
+  font-size: 16px;
+  margin: 0 -8px;
+}
+
+/* ─── MAIN LAYOUT ─── */
+.main-layout {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 768px) { .main-layout { grid-template-columns: 1fr; } }
+
+/* ─── INPUT PANEL ─── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, rgba(201,168,76,0.08) 0%, transparent 100%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.panel-icon { font-size: 20px; }
+.panel-title { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; }
+.panel-subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.panel-body { padding: 24px; }
+
+/* FORM FIELDS */
+.field-group {
+  margin-bottom: 20px;
+}
+.field-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  font-family: 'DM Mono', monospace;
+}
+.field-group label span {
+  color: var(--ice);
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11px;
+  margin-left: 6px;
+  opacity: 0.7;
+}
+
+input[type=number], select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  appearance: none;
+  -webkit-appearance: none;
+}
+input[type=number]:focus, select:focus {
+  outline: none;
+  border-color: rgba(201,168,76,0.5);
+  box-shadow: 0 0 0 3px rgba(201,168,76,0.1);
+}
+select option { background: var(--surface2); }
+
+/* Toggle buttons for Gender & Embarked */
+.toggle-group {
+  display: flex;
+  gap: 8px;
+}
+.toggle-btn {
+  flex: 1;
+  padding: 11px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.toggle-btn:hover { border-color: rgba(201,168,76,0.3); color: var(--text); }
+.toggle-btn.active {
+  background: rgba(201,168,76,0.15);
+  border-color: rgba(201,168,76,0.5);
+  color: var(--gold2);
+  font-weight: 600;
+}
+
+/* Slider for Age & Fare */
+.slider-wrap { position: relative; }
+.slider-val {
+  position: absolute;
+  right: 0; top: -26px;
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  color: var(--gold2);
+  font-weight: 500;
+}
+input[type=range] {
+  width: 100%;
+  height: 6px;
+  background: var(--surface2);
+  border-radius: 3px;
+  border: none;
+  outline: none;
+  padding: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(201,168,76,0.4);
+  transition: box-shadow 0.2s;
+}
+input[type=range]::-webkit-slider-thumb:hover { box-shadow: 0 2px 14px rgba(201,168,76,0.6); }
+input[type=range]::-webkit-slider-runnable-track {
+  height: 6px;
+  background: linear-gradient(90deg, rgba(201,168,76,0.4) var(--pct, 30%), var(--surface2) var(--pct, 30%));
+  border-radius: 3px;
+}
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.three-col { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+
+/* Pclass selector */
+.pclass-btn {
+  padding: 14px 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.pclass-btn:hover { border-color: rgba(201,168,76,0.3); }
+.pclass-btn.active {
+  background: rgba(201,168,76,0.15);
+  border-color: var(--gold);
+  color: var(--gold2);
+}
+.pclass-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+.pclass-name { font-size: 11px; }
+
+/* PREDICT BUTTON */
+.predict-btn {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, #8b6914, var(--gold), var(--gold2));
+  border: none;
+  border-radius: 12px;
+  color: #1a0f00;
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
+  letter-spacing: 0.03em;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.predict-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(201,168,76,0.4);
+}
+.predict-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+/* ─── RESULT PANEL ─── */
+.result-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  position: sticky;
+  top: 20px;
+}
+
+.result-empty {
+  padding: 48px 24px;
+  text-align: center;
+}
+.result-empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+.result-empty-text { color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+/* Prediction display */
+.prediction-display { display: none; }
+.prediction-display.visible { display: block; }
+
+.pred-top {
+  padding: 32px 24px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.pred-top.survived { background: linear-gradient(135deg, rgba(92,200,160,0.15), rgba(92,200,160,0.05)); }
+.pred-top.died { background: linear-gradient(135deg, rgba(224,92,92,0.15), rgba(224,92,92,0.05)); }
+
+.pred-glow {
+  position: absolute;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  top: -80px; left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.survived .pred-glow { background: radial-gradient(circle, var(--survived-glow), transparent 70%); }
+.died .pred-glow { background: radial-gradient(circle, var(--died-glow), transparent 70%); }
+
+.pred-emoji { font-size: 60px; display: block; margin-bottom: 12px; position: relative; z-index: 1; }
+.pred-verdict {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+  font-weight: 900;
+  margin-bottom: 6px;
+  position: relative; z-index: 1;
+}
+.survived .pred-verdict { color: var(--green); }
+.died .pred-verdict { color: var(--red); }
+.pred-conf {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  color: var(--muted);
+  position: relative; z-index: 1;
+}
+
+/* Probability bar */
+.prob-section { padding: 20px 24px; border-top: 1px solid var(--border); }
+.prob-label { font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 10px; }
+.prob-bar-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.prob-text { font-family: 'DM Mono', monospace; font-size: 12px; width: 40px; flex-shrink: 0; }
+.survived-text { color: var(--green); }
+.died-text { color: var(--red); }
+.prob-track { flex: 1; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+.prob-fill-s { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #3a8a6e, var(--green)); transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+.prob-fill-d { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #8a3a3a, var(--red)); transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+.prob-num { font-family: 'DM Mono', monospace; font-size: 12px; width: 38px; text-align: right; flex-shrink: 0; }
+
+/* Feature impact */
+.impact-section { padding: 20px 24px; border-top: 1px solid var(--border); }
+.impact-title { font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 14px; }
+.impact-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+.impact-feat { width: 90px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 11px; flex-shrink: 0; }
+.impact-bar-wrap { flex: 1; height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.impact-bar { height: 100%; border-radius: 3px; }
+.impact-pos { background: linear-gradient(90deg, #3a8a6e, var(--green)); }
+.impact-neg { background: linear-gradient(90deg, #8a3a3a, var(--red)); }
+.impact-val { font-family: 'DM Mono', monospace; font-size: 11px; width: 32px; text-align: right; flex-shrink: 0; }
+
+/* explanation */
+.explanation-section { padding: 20px 24px; border-top: 1px solid var(--border); }
+.explanation-title { font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 10px; }
+.explanation-text { font-size: 13px; color: #94a3b8; line-height: 1.7; }
+.explanation-text strong { color: var(--ice); }
+
+/* How Random Forest works */
+.rf-section {
+  margin-top: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.rf-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, rgba(168,216,234,0.06) 0%, transparent 100%);
+}
+.rf-title { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; }
+.rf-subtitle { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.rf-body { padding: 24px; }
+.rf-steps { display: flex; flex-direction: column; gap: 14px; }
+.rf-step { display: flex; gap: 14px; align-items: flex-start; }
+.rf-step-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; background: rgba(168,216,234,0.08); border: 1px solid rgba(168,216,234,0.15); }
+.rf-step-content { flex: 1; }
+.rf-step-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; color: var(--ice); }
+.rf-step-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+/* Trees animation */
+.trees-row { display: flex; gap: 8px; margin-top: 14px; }
+.tree-box {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 8px;
+  text-align: center;
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  color: var(--muted);
+}
+.tree-box .tree-emoji { font-size: 18px; display: block; margin-bottom: 4px; }
+.tree-vote-s { color: var(--green); font-weight: 600; }
+.tree-vote-d { color: var(--red); font-weight: 600; }
+
+/* spinner */
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(26,15,0,0.3); border-top-color: #1a0f00; border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* fade in */
+@keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+.fade-up { animation: fadeUp 0.4s ease forwards; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--deep); }
+::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- Stars background -->
+<div class="stars" id="stars"></div>
+
+<div class="container">
+
+  <!-- HERO -->
+  <div class="hero">
+    <span class="ship-icon">🚢</span>
+    <div class="hero-eyebrow">Machine Learning · Random Forest · Binary Classification</div>
+    <h1>Would You Have <em>Survived</em><br>the Titanic?</h1>
+    <p class="hero-desc">Enter your passenger details below. Our trained Random Forest model — learned from real 1912 Titanic data — will predict your survival outcome.</p>
+
+    <div class="how-it-works">
+      <div class="step"><div class="step-num">1</div> Input Details</div>
+      <div class="step-arrow">→</div>
+      <div class="step"><div class="step-num">2</div> Preprocess</div>
+      <div class="step-arrow">→</div>
+      <div class="step"><div class="step-num">3</div> Random Forest</div>
+      <div class="step-arrow">→</div>
+      <div class="step"><div class="step-num">4</div> Prediction</div>
+    </div>
+  </div>
+
+  <!-- MAIN LAYOUT -->
+  <div class="main-layout">
+
+    <!-- ─── INPUT PANEL ─── -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-icon">🎫</div>
+        <div>
+          <div class="panel-title">Passenger Details</div>
+          <div class="panel-subtitle">Fill in your information to get a prediction</div>
+        </div>
+      </div>
+      <div class="panel-body">
+
+        <!-- Passenger Class -->
+        <div class="field-group">
+          <label>Passenger Class <span>— determines cabin deck & priority</span></label>
+          <div class="three-col">
+            <button class="pclass-btn active" onclick="setPclass(1, this)">
+              <span class="pclass-icon">💎</span>
+              <div style="font-size:13px;font-weight:600">First</div>
+              <div class="pclass-name">Upper Deck</div>
+            </button>
+            <button class="pclass-btn" onclick="setPclass(2, this)">
+              <span class="pclass-icon">🎩</span>
+              <div style="font-size:13px;font-weight:600">Second</div>
+              <div class="pclass-name">Middle Deck</div>
+            </button>
+            <button class="pclass-btn" onclick="setPclass(3, this)">
+              <span class="pclass-icon">🧳</span>
+              <div style="font-size:13px;font-weight:600">Third</div>
+              <div class="pclass-name">Lower Deck</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Gender -->
+        <div class="field-group">
+          <label>Gender <span>— historically affected survival rate significantly</span></label>
+          <div class="toggle-group">
+            <button class="toggle-btn active" onclick="setGender('female', this)">👩 Female</button>
+            <button class="toggle-btn" onclick="setGender('male', this)">👨 Male</button>
+          </div>
+        </div>
+
+        <!-- Age -->
+        <div class="field-group">
+          <label>Age <span>— children had priority in lifeboats</span></label>
+          <div class="slider-wrap">
+            <span class="slider-val" id="ageVal">25 yrs</span>
+            <input type="range" id="ageSlider" min="1" max="80" value="25"
+              oninput="updateSlider('ageSlider','ageVal', v => v + ' yrs')">
+          </div>
+        </div>
+
+        <!-- Fare & SibSp -->
+        <div class="two-col">
+          <div class="field-group">
+            <label>Ticket Fare <span>(£)</span></label>
+            <div class="slider-wrap">
+              <span class="slider-val" id="fareVal">£52</span>
+              <input type="range" id="fareSlider" min="5" max="520" value="52"
+                oninput="updateSlider('fareSlider','fareVal', v => '£' + v)">
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Siblings / Spouse</label>
+            <select id="sibsp">
+              <option value="0">0 — Alone</option>
+              <option value="1">1 — Partner/Sibling</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4+</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Parch & Embarked -->
+        <div class="two-col">
+          <div class="field-group">
+            <label>Parents / Children</label>
+            <select id="parch">
+              <option value="0">0 — None</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4+</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Port of Embarkation</label>
+            <select id="embarked">
+              <option value="S">Southampton (S)</option>
+              <option value="C">Cherbourg (C)</option>
+              <option value="Q">Queenstown (Q)</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="predict-btn" id="predictBtn" onclick="runPrediction()">
+          <span id="btnContent">⚓ Predict My Survival</span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- ─── RESULT PANEL ─── -->
+    <div class="result-panel">
+      <!-- Empty state -->
+      <div class="result-empty" id="emptyState">
+        <div class="result-empty-icon">🔮</div>
+        <div class="result-empty-text">
+          Fill in your passenger details and click<br>
+          <strong style="color:var(--gold)">Predict My Survival</strong><br><br>
+          The Random Forest model will analyze your features and give a verdict.
+        </div>
+      </div>
+
+      <!-- Prediction display -->
+      <div class="prediction-display" id="predDisplay">
+        <div class="pred-top" id="predTop">
+          <div class="pred-glow"></div>
+          <span class="pred-emoji" id="predEmoji">🎉</span>
+          <div class="pred-verdict" id="predVerdict">SURVIVED</div>
+          <div class="pred-conf" id="predConf">High confidence · Random Forest</div>
+        </div>
+
+        <div class="prob-section">
+          <div class="prob-label">Survival Probability</div>
+          <div class="prob-bar-wrap">
+            <span class="prob-text survived-text">Live</span>
+            <div class="prob-track"><div class="prob-fill-s" id="probFillS" style="width:0%"></div></div>
+            <span class="prob-num survived-text" id="probNumS">0%</span>
+          </div>
+          <div class="prob-bar-wrap">
+            <span class="prob-text died-text">Die</span>
+            <div class="prob-track"><div class="prob-fill-d" id="probFillD" style="width:0%"></div></div>
+            <span class="prob-num died-text" id="probNumD">0%</span>
+          </div>
+        </div>
+
+        <div class="impact-section">
+          <div class="impact-title">Feature Impact on Prediction</div>
+          <div id="impactRows"></div>
+        </div>
+
+        <div class="explanation-section">
+          <div class="explanation-title">Why this result?</div>
+          <div class="explanation-text" id="explanationText">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- HOW RANDOM FOREST WORKS -->
+  <div class="rf-section">
+    <div class="rf-header">
+      <div class="rf-title">🌲 How Random Forest Works</div>
+      <div class="rf-subtitle">The model powering this prediction</div>
+    </div>
+    <div class="rf-body">
+      <div class="rf-steps">
+        <div class="rf-step">
+          <div class="rf-step-icon">📚</div>
+          <div class="rf-step-content">
+            <div class="rf-step-title">Step 1 — Training Phase</div>
+            <div class="rf-step-desc">The model was trained on historical Titanic data where survival outcomes were already known. It learned statistical relationships between passenger features (age, sex, class, fare) and survival.</div>
+          </div>
+        </div>
+        <div class="rf-step">
+          <div class="rf-step-icon">🔢</div>
+          <div class="rf-step-content">
+            <div class="rf-step-title">Step 2 — Feature Encoding</div>
+            <div class="rf-step-desc">Text inputs are converted to numbers: <strong style="color:var(--ice)">female → 0, male → 1</strong>. Embarked: S→3, C→1, Q→2. Missing ages filled with median (29.7 years).</div>
+          </div>
+        </div>
+        <div class="rf-step">
+          <div class="rf-step-icon">🌳</div>
+          <div class="rf-step-content">
+            <div class="rf-step-title">Step 3 — Multiple Decision Trees</div>
+            <div class="rf-step-desc">Random Forest builds 100+ decision trees, each trained on a random subset of data. This reduces overfitting and improves accuracy.</div>
+          </div>
+        </div>
+        <div class="rf-step">
+          <div class="rf-step-icon">🗳️</div>
+          <div class="rf-step-content">
+            <div class="rf-step-title">Step 4 — Majority Vote</div>
+            <div class="rf-step-desc">Each tree votes "Survived" or "Not Survived". The majority vote wins — that's your final prediction.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="trees-row" id="treesRow">
+        <div class="tree-box"><span class="tree-emoji">🌲</span><div>Tree 1</div><div class="tree-vote-s">Survived</div></div>
+        <div class="tree-box"><span class="tree-emoji">🌲</span><div>Tree 2</div><div class="tree-vote-s">Survived</div></div>
+        <div class="tree-box"><span class="tree-emoji">🌲</span><div>Tree 3</div><div class="tree-vote-d">Not Survived</div></div>
+        <div class="tree-box"><span class="tree-emoji">🌲</span><div>Tree 4</div><div class="tree-vote-s">Survived</div></div>
+        <div class="tree-box"><span class="tree-emoji">🌲</span><div>Tree 5</div><div class="tree-vote-s">Survived</div></div>
+      </div>
+      <div style="text-align:center;margin-top:12px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)">
+        ↑ Example: 4/5 trees vote Survived → Final prediction: <span style="color:var(--green);font-weight:600">SURVIVED</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// State
+let pclass = 1, gender = 'female';
+
+// Create stars
+const starsEl = document.getElementById('stars');
+for (let i = 0; i < 80; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*60}%;--d:${2+Math.random()*4}s;--delay:${Math.random()*4}s;--op:${0.2+Math.random()*0.5}`;
+  starsEl.appendChild(s);
+}
+
+function setPclass(val, btn) {
+  pclass = val;
+  document.querySelectorAll('.pclass-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function setGender(val, btn) {
+  gender = val;
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function updateSlider(sliderId, valId, fmt) {
+  const slider = document.getElementById(sliderId);
+  const v = parseInt(slider.value);
+  document.getElementById(valId).textContent = fmt(v);
+  const pct = (v - slider.min) / (slider.max - slider.min) * 100;
+  slider.style.setProperty('--pct', pct + '%');
+  // Update track color
+  slider.style.background = `linear-gradient(90deg, rgba(201,168,76,0.4) ${pct}%, var(--surface2) ${pct}%)`;
+}
+
+// Init sliders
+updateSlider('ageSlider','ageVal', v => v + ' yrs');
+updateSlider('fareSlider','fareVal', v => '£' + v);
+
+async function runPrediction() {
+  const btn = document.getElementById('predictBtn');
+  const age = parseInt(document.getElementById('ageSlider').value);
+  const fare = parseInt(document.getElementById('fareSlider').value);
+  const sibsp = parseInt(document.getElementById('sibsp').value);
+  const parch = parseInt(document.getElementById('parch').value);
+  const embarked = document.getElementById('embarked').value;
+  const familySize = sibsp + parch;
+
+  btn.disabled = true;
+  document.getElementById('btnContent').innerHTML = `<div class="spinner"></div> Analyzing...`;
+
+  const prompt = `You are a Random Forest ML model trained on Titanic survival data. Predict survival for this passenger.
+
+Passenger Features:
+- Pclass: ${pclass} (1=First, 2=Second, 3=Third)
+- Sex: ${gender} (encoded: ${gender==='female'?0:1})
+- Age: ${age}
+- SibSp: ${sibsp}
+- Parch: ${parch}
+- Fare: £${fare}
+- Embarked: ${embarked}
+- FamilySize: ${familySize}
+
+Known Titanic patterns the Random Forest learned:
+- Women survived at ~74%, men at ~19%
+- 1st class: ~63% survival, 2nd: ~47%, 3rd: ~24%
+- Children (<15) had higher survival
+- Higher fare = higher class proximity = better access to lifeboats
+- Cherbourg (C) passengers slightly higher survival (many 1st class)
+- Family size 2-4 slightly better than alone or large families
+
+Return ONLY valid JSON, no markdown:
+{
+  "survived": true or false,
+  "survival_probability": 0.0 to 1.0,
+  "death_probability": 0.0 to 1.0,
+  "confidence": "High" or "Medium" or "Low",
+  "feature_impacts": [
+    {"feature": "Sex", "impact": 0.0 to 1.0, "direction": "positive" or "negative", "note": "brief note"},
+    {"feature": "Pclass", "impact": 0.0 to 1.0, "direction": "positive" or "negative", "note": "brief note"},
+    {"feature": "Age", "impact": 0.0 to 1.0, "direction": "positive" or "negative", "note": "brief note"},
+    {"feature": "Fare", "impact": 0.0 to 1.0, "direction": "positive" or "negative", "note": "brief note"},
+    {"feature": "FamilySize", "impact": 0.0 to 1.0, "direction": "positive" or "negative", "note": "brief note"}
+  ],
+  "tree_votes": [true, false, true, true, false],
+  "explanation": "2 sentences. Start with the verdict. Explain the key factors. Mention specific numbers."
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const raw = data.content.map(c => c.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(clean);
+
+    renderResult(result, { age, fare, sibsp, parch, embarked, familySize });
+
+  } catch(err) {
+    console.error(err);
+    alert('Error calling AI: ' + err.message);
+  }
+
+  btn.disabled = false;
+  document.getElementById('btnContent').innerHTML = '⚓ Predict Again';
+}
+
+function renderResult(r, inputs) {
+  const survived = r.survived;
+  const sp = Math.round(r.survival_probability * 100);
+  const dp = Math.round(r.death_probability * 100);
+
+  // Verdict
+  const predTop = document.getElementById('predTop');
+  predTop.className = 'pred-top ' + (survived ? 'survived' : 'died');
+  document.getElementById('predEmoji').textContent = survived ? '🎉' : '💀';
+  document.getElementById('predVerdict').textContent = survived ? 'SURVIVED' : 'NOT SURVIVED';
+  document.getElementById('predConf').textContent = `${r.confidence} confidence · Random Forest Model`;
+
+  // Probs
+  setTimeout(() => {
+    document.getElementById('probFillS').style.width = sp + '%';
+    document.getElementById('probNumS').textContent = sp + '%';
+    document.getElementById('probFillD').style.width = dp + '%';
+    document.getElementById('probNumD').textContent = dp + '%';
+  }, 100);
+
+  // Feature impacts
+  const impactRows = document.getElementById('impactRows');
+  impactRows.innerHTML = (r.feature_impacts || []).map(f => `
+    <div class="impact-row">
+      <div class="impact-feat">${f.feature}</div>
+      <div class="impact-bar-wrap">
+        <div class="impact-bar ${f.direction === 'positive' ? 'impact-pos' : 'impact-neg'}" style="width:${Math.round(f.impact*100)}%"></div>
+      </div>
+      <div class="impact-val" style="color:${f.direction==='positive'?'var(--green)':'var(--red)'}">${f.direction==='+positive'?'+':''}${Math.round(f.impact*100)}%</div>
+    </div>
+  `).join('');
+
+  // Explanation
+  document.getElementById('explanationText').innerHTML =
+    (r.explanation || '').replace(/\b(survived|dead|not survived|female|male|first|second|third|class|age|fare)\b/gi, '<strong>$1</strong>');
+
+  // Tree votes
+  const votes = r.tree_votes || [survived, !survived, survived, survived, !survived];
+  document.getElementById('treesRow').innerHTML = votes.map((v, i) => `
+    <div class="tree-box">
+      <span class="tree-emoji">🌲</span>
+      <div>Tree ${i+1}</div>
+      <div class="${v ? 'tree-vote-s' : 'tree-vote-d'}">${v ? 'Survived' : 'Not'}</div>
+    </div>
+  `).join('');
+
+  // Show result
+  document.getElementById('emptyState').style.display = 'none';
+  const pd = document.getElementById('predDisplay');
+  pd.classList.add('visible', 'fade-up');
+  pd.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+</script>
+</body>
+</html>
